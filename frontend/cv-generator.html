@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Generator · Career Coach</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    #2e3248;
+      --accent:    #7c6ff7;
+      --accent2:   #a89cf7;
+      --text:      #e8eaf6;
+      --muted:     #8a8fad;
+      --success:   #4caf7d;
+      --paper-bg:  #ffffff;
+      --paper-txt: #1a1a1a;
+      --shadow:    0 8px 32px rgba(0,0,0,.45);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ──────────────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .back-link {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--muted); text-decoration: none;
+      font-size: 13px; font-weight: 500;
+      transition: color .15s;
+    }
+    .back-link:hover { color: var(--text); }
+    .topbar-title {
+      font-size: 15px; font-weight: 600;
+      margin-right: auto;
+    }
+    .topbar-title span { color: var(--muted); font-weight: 400; }
+
+    button {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; padding: 7px 16px;
+      transition: opacity .15s, transform .1s;
+    }
+    button:hover { opacity: .88; }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: var(--accent); color: #fff;
+    }
+    .btn-secondary {
+      background: var(--surface2); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-success {
+      background: var(--success); color: #fff;
+    }
+    .btn-sm {
+      font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    }
+    .btn-danger {
+      background: transparent; color: #e06c75;
+      border: 1px solid #e06c7540;
+    }
+    .btn-danger:hover { background: #e06c7515; opacity: 1; }
+
+    /* ── Main layout ──────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Left form panel ──────────────────────────────────────── */
+    .form-panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .form-panel::-webkit-scrollbar { width: 6px; }
+    .form-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .section-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .section-card h3 {
+      font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--accent2); margin-bottom: 12px;
+    }
+
+    .field-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .field-row.full { grid-template-columns: 1fr; }
+
+    label { font-size: 11px; color: var(--muted); font-weight: 500; display: block; margin-bottom: 3px; }
+    input, textarea, select {
+      width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); font-family: inherit;
+      font-size: 13px; padding: 7px 10px;
+      transition: border-color .15s;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+
+    /* Level toggle */
+    .level-toggle {
+      display: flex; gap: 8px; margin-top: 4px;
+    }
+    .level-toggle label {
+      flex: 1; text-align: center;
+      padding: 8px; border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer; font-size: 13px;
+      color: var(--muted); font-weight: 400;
+      transition: all .15s; margin: 0;
+    }
+    .level-toggle input[type=radio] { display: none; }
+    .level-toggle input[type=radio]:checked + label {
+      border-color: var(--accent); color: var(--accent2);
+      background: #7c6ff718; font-weight: 600;
+    }
+
+    /* Dynamic entry cards */
+    .entry-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; margin-bottom: 10px;
+      position: relative;
+    }
+    .entry-card:last-of-type { margin-bottom: 0; }
+    .entry-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
+    }
+    .entry-num {
+      font-size: 11px; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+    }
+
+    .add-btn {
+      width: 100%; margin-top: 10px;
+      padding: 7px; font-size: 12px;
+      background: transparent; color: var(--muted);
+      border: 1px dashed var(--border); border-radius: 8px;
+      cursor: pointer; transition: all .15s;
+    }
+    .add-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+    /* ── Right preview panel ──────────────────────────────────── */
+    .preview-panel {
+      background: #1a1d27;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 24px;
+      gap: 0;
+    }
+    .preview-panel::-webkit-scrollbar { width: 6px; }
+    .preview-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .preview-empty {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: var(--muted); text-align: center; gap: 12px;
+      user-select: none;
+    }
+    .preview-empty .icon { font-size: 52px; opacity: .35; }
+    .preview-empty p { font-size: 14px; max-width: 280px; line-height: 1.6; }
+
+    /* Paper CV preview */
+    #cv-preview {
+      width: 100%;
+      max-width: 760px;
+      background: var(--paper-bg);
+      color: var(--paper-txt);
+      padding: 56px 60px;
+      box-shadow: var(--shadow);
+      border-radius: 4px;
+      font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    /* ── CV preview styles ────────────────────────────────────── */
+    #cv-preview .cv-name {
+      font-size: 26px; font-weight: 700;
+      text-align: center; letter-spacing: -.3px;
+      margin-bottom: 4px;
+    }
+    #cv-preview .cv-contact {
+      text-align: center; font-size: 10px;
+      color: #444; margin-bottom: 6px;
+    }
+    #cv-preview .cv-hr {
+      border: none; border-top: 2px solid #111;
+      margin: 4px 0 12px;
+    }
+    #cv-preview .cv-section-title {
+      font-size: 11.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 2px;
+      margin: 14px 0 5px;
+    }
+    #cv-preview .cv-summary {
+      font-size: 11px; line-height: 1.55; color: #222;
+      margin-bottom: 4px;
+    }
+    #cv-preview .cv-role-header {
+      display: flex; justify-content: space-between;
+      align-items: baseline; margin-top: 8px;
+    }
+    #cv-preview .cv-role-header .left { font-weight: 700; font-size: 11.5px; }
+    #cv-preview .cv-role-header .right { font-size: 10.5px; color: #555; text-align: right; }
+    #cv-preview .cv-sub { font-size: 10.5px; color: #555; margin-bottom: 3px; }
+    #cv-preview ul.cv-bullets {
+      list-style: disc; padding-left: 18px; margin: 4px 0 6px;
+    }
+    #cv-preview ul.cv-bullets li {
+      font-size: 11px; line-height: 1.5; margin-bottom: 2px;
+    }
+    #cv-preview .skill-line { margin: 2px 0; font-size: 11px; }
+    #cv-preview .skill-line strong { font-weight: 700; }
+    #cv-preview .cv-cert-line { font-size: 11px; margin: 2px 0 2px 14px; }
+    #cv-preview .cv-cert-line::before { content: "• "; }
+
+    /* ── Loading overlay ──────────────────────────────────────── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px; z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .overlay.visible { opacity: 1; pointer-events: all; }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .overlay p { color: var(--text); font-size: 15px; }
+
+    /* ── Toast ────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(8px);
+      background: #e06c75; color: #fff;
+      padding: 10px 20px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      opacity: 0; transition: opacity .2s, transform .2s;
+      z-index: 200; pointer-events: none; white-space: nowrap;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.ok { background: var(--success); }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ──────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <a href="/" class="back-link">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    Back to Chat
+  </a>
+  <div class="topbar-title">CV Generator <span>· ATS-Optimised Harvard Format</span></div>
+  <button class="btn-primary" id="gen-btn" onclick="generateCV()">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+    </svg>
+    Generate with AI
+  </button>
+  <button class="btn-success" id="dl-btn" onclick="downloadDocx()" disabled>
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+    </svg>
+    Download DOCX
+  </button>
+</header>
+
+<!-- ── Workspace ─────────────────────────────────────────────────────── -->
+<div class="workspace">
+
+  <!-- ── Form panel ─────────────────────────────────────────────────── -->
+  <div class="form-panel" id="form-panel">
+
+    <!-- Personal Info -->
+    <div class="section-card">
+      <h3>Personal Information</h3>
+      <div class="field-row full">
+        <div><label>Full Name *</label><input id="name" placeholder="Jane Smith" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>Target Role</label><input id="target_role" placeholder="Machine Learning Engineer" /></div>
+      </div>
+      <div class="field-row">
+        <div><label>Location</label><input id="location" placeholder="San Francisco, CA" /></div>
+        <div><label>Email</label><input id="email" placeholder="jane@email.com" /></div>
+      </div>
+      <div class="field-row">
+        <div><label>Phone</label><input id="phone" placeholder="+1 (555) 000-0000" /></div>
+        <div><label>LinkedIn</label><input id="linkedin" placeholder="linkedin.com/in/jane" /></div>
+      </div>
+      <div class="field-row">
+        <div><label>GitHub</label><input id="github" placeholder="github.com/jane" /></div>
+        <div><label>Portfolio / Website</label><input id="portfolio" placeholder="janesmith.dev" /></div>
+      </div>
+    </div>
+
+    <!-- Summary Notes -->
+    <div class="section-card">
+      <h3>Summary Notes</h3>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;">
+        Jot down your key strengths, years of experience, or specific keywords you want Claude to include in your professional summary.
+      </p>
+      <div class="field-row full">
+        <div>
+          <label>Keywords / Notes for AI</label>
+          <textarea id="summary_keywords" rows="3" placeholder="5 years Python, LLM fine-tuning, deployed models to 2M+ users, AWS certified…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical Skills -->
+    <div class="section-card">
+      <h3>Technical Skills</h3>
+      <div class="field-row full">
+        <div><label>Programming Languages</label><input id="sk_languages" placeholder="Python, TypeScript, Go, SQL" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>Frameworks & Libraries</label><input id="sk_frameworks" placeholder="FastAPI, React, LangChain, PyTorch" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>AI / ML</label><input id="sk_ai_ml" placeholder="RAG, Fine-tuning, Transformers, OpenAI API" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>Cloud & DevOps</label><input id="sk_cloud" placeholder="AWS, Docker, GitHub Actions, Terraform" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>Tools</label><input id="sk_tools" placeholder="Git, Figma, Jira, VS Code" /></div>
+      </div>
+    </div>
+
+    <!-- Work Experience -->
+    <div class="section-card">
+      <h3>Work Experience</h3>
+      <div id="experience-list"></div>
+      <button class="add-btn" onclick="addEntry('experience')">+ Add Experience</button>
+    </div>
+
+    <!-- Projects -->
+    <div class="section-card">
+      <h3>Projects</h3>
+      <div id="project-list"></div>
+      <button class="add-btn" onclick="addEntry('project')">+ Add Project</button>
+    </div>
+
+    <!-- Education -->
+    <div class="section-card">
+      <h3>Education</h3>
+      <div id="education-list"></div>
+      <button class="add-btn" onclick="addEntry('education')">+ Add Education</button>
+    </div>
+
+    <!-- Certifications -->
+    <div class="section-card">
+      <h3>Certifications</h3>
+      <div id="cert-list"></div>
+      <button class="add-btn" onclick="addEntry('cert')">+ Add Certification</button>
+    </div>
+
+    <!-- Experience Level -->
+    <div class="section-card">
+      <h3>Experience Level</h3>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;">
+        Controls section order: Junior CVs lead with Projects (strongest asset); Experienced leads with Work History.
+      </p>
+      <div class="level-toggle">
+        <input type="radio" name="level" id="lvl-junior" value="junior" checked />
+        <label for="lvl-junior">🎓 Junior / Student</label>
+        <input type="radio" name="level" id="lvl-exp" value="experienced" />
+        <label for="lvl-exp">💼 Experienced</label>
+      </div>
+    </div>
+
+  </div><!-- /form-panel -->
+
+  <!-- ── Preview panel ───────────────────────────────────────────────── -->
+  <div class="preview-panel" id="preview-panel">
+    <div class="preview-empty" id="preview-empty">
+      <div class="icon">📄</div>
+      <p>Fill in the form and click <strong>Generate with AI</strong> to see your ATS-optimised CV here.</p>
+    </div>
+    <div id="cv-preview" style="display:none;"></div>
+  </div>
+
+</div><!-- /workspace -->
+
+<!-- Loading overlay -->
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <p>Claude is writing your CV…</p>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Dynamic entry counters ──────────────────────────────────────────────
+let counters = { experience: 0, project: 0, education: 0, cert: 0 };
+
+// ── Templates for each entry type ──────────────────────────────────────
+const templates = {
+  experience: (i) => `
+    <div class="entry-card" id="exp-${i}">
+      <div class="entry-header">
+        <span class="entry-num">Experience ${i + 1}</span>
+        <button class="btn-sm btn-danger" onclick="removeEntry('exp-${i}')">Remove</button>
+      </div>
+      <div class="field-row">
+        <div><label>Job Title</label><input placeholder="Software Engineer" data-exp="${i}" data-field="role" /></div>
+        <div><label>Company</label><input placeholder="Acme Corp" data-exp="${i}" data-field="company" /></div>
+      </div>
+      <div class="field-row">
+        <div><label>Location</label><input placeholder="Remote / New York, NY" data-exp="${i}" data-field="location" /></div>
+        <div><label>Dates</label><input placeholder="Jun 2022 – Present" data-exp="${i}" data-field="dates" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>What did you do? (rough notes — AI will rewrite as bullets)</label>
+          <textarea rows="3" placeholder="Built a REST API for user auth, reduced latency 40%, led team of 3…" data-exp="${i}" data-field="raw_description"></textarea>
+        </div>
+      </div>
+    </div>`,
+
+  project: (i) => `
+    <div class="entry-card" id="proj-${i}">
+      <div class="entry-header">
+        <span class="entry-num">Project ${i + 1}</span>
+        <button class="btn-sm btn-danger" onclick="removeEntry('proj-${i}')">Remove</button>
+      </div>
+      <div class="field-row">
+        <div><label>Project Name</label><input placeholder="Career Coach Agent" data-proj="${i}" data-field="name" /></div>
+        <div><label>Tech Stack</label><input placeholder="Python, FastAPI, React, Claude" data-proj="${i}" data-field="stack" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>GitHub / Live URL (optional)</label><input placeholder="github.com/you/project" data-proj="${i}" data-field="url" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>What did you build / achieve? (rough notes)</label>
+          <textarea rows="3" placeholder="AI career coach with RAG, deployed on Render, 500+ users, 95% resume improvement rate…" data-proj="${i}" data-field="raw_description"></textarea>
+        </div>
+      </div>
+    </div>`,
+
+  education: (i) => `
+    <div class="entry-card" id="edu-${i}">
+      <div class="entry-header">
+        <span class="entry-num">Education ${i + 1}</span>
+        <button class="btn-sm btn-danger" onclick="removeEntry('edu-${i}')">Remove</button>
+      </div>
+      <div class="field-row">
+        <div><label>Institution</label><input placeholder="MIT" data-edu="${i}" data-field="institution" /></div>
+        <div><label>Graduation Year</label><input placeholder="2024" data-edu="${i}" data-field="year" /></div>
+      </div>
+      <div class="field-row">
+        <div><label>Degree & Major</label><input placeholder="B.Sc. Computer Science" data-edu="${i}" data-field="degree" /></div>
+        <div><label>GPA (optional)</label><input placeholder="3.85 / 4.0" data-edu="${i}" data-field="gpa" /></div>
+      </div>
+    </div>`,
+
+  cert: (i) => `
+    <div class="entry-card" id="cert-${i}">
+      <div class="entry-header">
+        <span class="entry-num">Certification ${i + 1}</span>
+        <button class="btn-sm btn-danger" onclick="removeEntry('cert-${i}')">Remove</button>
+      </div>
+      <div class="field-row">
+        <div><label>Certification Name</label><input placeholder="AWS Solutions Architect" data-cert="${i}" data-field="name" /></div>
+        <div><label>Issuer</label><input placeholder="Amazon Web Services" data-cert="${i}" data-field="issuer" /></div>
+      </div>
+      <div class="field-row full">
+        <div><label>Year</label><input placeholder="2024" data-cert="${i}" data-field="year" /></div>
+      </div>
+    </div>`,
+};
+
+function addEntry(type) {
+  const map = { experience: 'experience-list', project: 'project-list', education: 'education-list', cert: 'cert-list' };
+  const tpl = { experience: 'experience', project: 'project', education: 'education', cert: 'cert' };
+  const list = document.getElementById(map[type]);
+  const i = counters[type]++;
+  list.insertAdjacentHTML('beforeend', templates[tpl[type]](i));
+}
+
+function removeEntry(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ── Collect form data ───────────────────────────────────────────────────
+function collectData() {
+  const g = (id) => (document.getElementById(id)?.value || '').trim();
+
+  // Personal
+  const personal = {
+    name:        g('name'),
+    target_role: g('target_role'),
+    location:    g('location'),
+    email:       g('email'),
+    phone:       g('phone'),
+    linkedin:    g('linkedin'),
+    github:      g('github'),
+    portfolio:   g('portfolio'),
+  };
+
+  // Skills
+  const skills = {
+    languages:  g('sk_languages'),
+    frameworks: g('sk_frameworks'),
+    ai_ml:      g('sk_ai_ml'),
+    cloud:      g('sk_cloud'),
+    tools:      g('sk_tools'),
+  };
+
+  // Experience
+  const experience = [];
+  document.querySelectorAll('[data-exp]').forEach(el => {
+    const i = el.dataset.exp;
+    if (!experience[i]) experience[i] = {};
+    experience[i][el.dataset.field] = el.value.trim();
+  });
+
+  // Projects
+  const projects = [];
+  document.querySelectorAll('[data-proj]').forEach(el => {
+    const i = el.dataset.proj;
+    if (!projects[i]) projects[i] = {};
+    projects[i][el.dataset.field] = el.value.trim();
+  });
+
+  // Education
+  const education = [];
+  document.querySelectorAll('[data-edu]').forEach(el => {
+    const i = el.dataset.edu;
+    if (!education[i]) education[i] = {};
+    education[i][el.dataset.field] = el.value.trim();
+  });
+
+  // Certs
+  const certifications = [];
+  document.querySelectorAll('[data-cert]').forEach(el => {
+    const i = el.dataset.cert;
+    if (!certifications[i]) certifications[i] = {};
+    certifications[i][el.dataset.field] = el.value.trim();
+  });
+
+  const level = document.querySelector('input[name=level]:checked')?.value || 'junior';
+
+  return {
+    personal,
+    summary_keywords: g('summary_keywords'),
+    skills,
+    experience: experience.filter(Boolean),
+    projects:   projects.filter(Boolean),
+    education:  education.filter(Boolean),
+    certifications: certifications.filter(Boolean),
+    experience_level: level,
+  };
+}
+
+// ── State ───────────────────────────────────────────────────────────────
+let lastGenerated = null;
+
+// ── Generate ────────────────────────────────────────────────────────────
+async function generateCV() {
+  const data = collectData();
+  if (!data.personal.name) { showToast('Please enter your name.'); return; }
+
+  setLoading(true);
+  try {
+    const res = await fetch('/api/generate-cv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Server error ${res.status}`);
+    }
+    lastGenerated = await res.json();
+    renderPreview(lastGenerated);
+    document.getElementById('dl-btn').disabled = false;
+    showToast('CV generated! Review it on the right.', true);
+  } catch (e) {
+    showToast(e.message || 'Generation failed. Check the server.');
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── Download ────────────────────────────────────────────────────────────
+async function downloadDocx() {
+  if (!lastGenerated) return;
+  try {
+    const res = await fetch('/api/download-cv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(lastGenerated),
+    });
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+    const blob = await res.blob();
+    const name = (lastGenerated.personal?.name || 'Resume').replace(/\s+/g, '_');
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `${name}_Resume.docx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('DOCX downloaded!', true);
+  } catch (e) {
+    showToast(e.message || 'Download failed.');
+  }
+}
+
+// ── Preview renderer ────────────────────────────────────────────────────
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderPreview(cv) {
+  const p = cv.personal || {};
+
+  // Contact line
+  const contactParts = [p.location, p.email, p.phone, p.linkedin, p.github, p.portfolio].filter(Boolean);
+  const contact = contactParts.map(esc).join(' <span style="color:#bbb">|</span> ');
+
+  // Summary
+  const summaryHtml = cv.summary
+    ? `<div class="cv-section-title">Professional Summary</div>
+       <div class="cv-summary">${esc(cv.summary)}</div>`
+    : '';
+
+  // Skills
+  const skillOrder = ['Languages', 'Frameworks & Libraries', 'AI / ML', 'Cloud & DevOps', 'Tools'];
+  const skillsHtml = skillOrder
+    .filter(k => cv.skills?.[k]?.trim())
+    .map(k => `<div class="skill-line"><strong>${esc(k)}:</strong> ${esc(cv.skills[k])}</div>`)
+    .join('');
+
+  const skillsSection = skillsHtml
+    ? `<div class="cv-section-title">Technical Skills</div>${skillsHtml}`
+    : '';
+
+  // Experience
+  function renderExp(list) {
+    if (!list?.length) return '';
+    return `<div class="cv-section-title">Work Experience</div>` +
+      list.map(e => `
+        <div class="cv-role-header">
+          <div class="left">${esc(e.role)}${e.company ? ' · ' + esc(e.company) : ''}</div>
+          <div class="right">${[esc(e.location), esc(e.dates)].filter(Boolean).join(' &nbsp;|&nbsp; ')}</div>
+        </div>
+        <ul class="cv-bullets">${(e.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+      `).join('');
+  }
+
+  // Projects
+  function renderProj(list) {
+    if (!list?.length) return '';
+    return `<div class="cv-section-title">Projects</div>` +
+      list.map(proj => `
+        <div class="cv-role-header">
+          <div class="left">${esc(proj.name)}</div>
+          <div class="right">${[esc(proj.stack), proj.url ? `<a href="${esc(proj.url)}" style="color:#555;font-size:9.5px">${esc(proj.url)}</a>` : ''].filter(Boolean).join(' &nbsp;|&nbsp; ')}</div>
+        </div>
+        <ul class="cv-bullets">${(proj.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+      `).join('');
+  }
+
+  // Education
+  const educationHtml = (cv.education||[]).filter(e=>e.institution).map(e => `
+    <div class="cv-role-header">
+      <div class="left">${esc(e.institution)}</div>
+      <div class="right">${esc(e.year)}</div>
+    </div>
+    ${e.degree ? `<div class="cv-sub"><em>${esc(e.degree)}${e.gpa ? '  ·  GPA: ' + esc(e.gpa) : ''}</em></div>` : ''}
+  `).join('');
+  const educationSection = educationHtml
+    ? `<div class="cv-section-title">Education</div>${educationHtml}` : '';
+
+  // Certs
+  const certHtml = (cv.certifications||[]).filter(c=>c.name).map(c => {
+    const parts = [c.name, c.issuer, c.year].filter(Boolean).map(esc);
+    return `<div class="cv-cert-line">${parts.join('  ·  ')}</div>`;
+  }).join('');
+  const certSection = certHtml
+    ? `<div class="cv-section-title">Certifications</div>${certHtml}` : '';
+
+  // Compose sections by level
+  let mainSections;
+  if (cv.experience_level === 'experienced') {
+    mainSections = renderExp(cv.experience) + renderProj(cv.projects);
+  } else {
+    mainSections = renderProj(cv.projects) + renderExp(cv.experience);
+  }
+
+  document.getElementById('cv-preview').innerHTML = `
+    <div class="cv-name">${esc(p.name) || 'Your Name'}</div>
+    ${contact ? `<div class="cv-contact">${contact}</div>` : ''}
+    <hr class="cv-hr" />
+    ${summaryHtml}
+    ${skillsSection}
+    ${mainSections}
+    ${educationSection}
+    ${certSection}
+  `;
+
+  document.getElementById('preview-empty').style.display = 'none';
+  document.getElementById('cv-preview').style.display = 'block';
+}
+
+// ── UI helpers ──────────────────────────────────────────────────────────
+function setLoading(on) {
+  document.getElementById('overlay').classList.toggle('visible', on);
+  document.getElementById('gen-btn').disabled = on;
+}
+
+let toastTimer;
+function showToast(msg, ok = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast visible' + (ok ? ' ok' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('visible'); }, 3500);
+}
+
+// ── Bootstrap one entry per dynamic section ─────────────────────────────
+addEntry('experience');
+addEntry('project');
+addEntry('education');
+</script>
+</body>
+</html>
